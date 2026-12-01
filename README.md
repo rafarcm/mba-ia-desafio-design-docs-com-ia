@@ -1,294 +1,326 @@
-# Da Reunião ao Documento: Design Docs Gerados por IA
+# Sistema de Webhooks de Notificação de Pedidos: Design Docs
 
-## Descrição
+## Sobre o desafio
 
-Neste desafio você vai transformar a transcrição de uma reunião técnica em um pacote completo de design docs, usando IA como ferramenta principal de produção.
+Produzir, a partir da transcrição de uma reunião técnica (`TRANSCRICAO.md`) e do código do OMS existente, o pacote de design docs da feature de webhooks de notificação de pedidos: PRD, RFC, FDD, ADRs e um Tracker que liga cada item à sua origem, usando IA como ferramenta principal e sem alterar o código da aplicação.
 
-**Cenário:** uma empresa que opera um Order Management System (OMS) em produção vai construir uma nova feature, um Sistema de Webhooks de Notificação de Pedidos. A decisão técnica já foi tomada em uma reunião entre tech lead, PM, engenheiros e segurança, mas nada foi registrado além da transcrição da call (`TRANSCRICAO.md`).
+## Ferramentas de IA utilizadas
 
-**Sua tarefa:** produzir, a partir da transcrição e do código existente, a documentação técnica da feature, em nível acionável o suficiente para o time de engenharia iniciar a implementação.
+- **Claude Code (Claude Opus 5.5), extensão do VS Code:** leitura do código e da transcrição, adaptação dos prompts e geração de todos os documentos.
 
-## Sobre o uso de IA
+## Workflow adotado
 
-A IA é sua ferramenta principal de produção neste desafio. Você vai usá-la para ler o código, analisar a transcrição, estruturar os documentos e gerar o conteúdo final. O que se espera de você é o papel de maestro: definir o que precisa ser feito, formular bons prompts, revisar criticamente o que a IA entrega, corrigir e refinar até o resultado ficar consistente.
+1. Leitura da transcrição e do código pela IA.
+2. Adaptação dos prompts do curso e criação dos que faltavam.
+3. Extração dirigida da transcrição, separando o que foi decidido do que foi descartado ou adiado.
+4. Geração dos documentos nesta ordem: ADRs, RFC, FDD, PRD, Tracker.
+5. Revisão de cada documento contra a transcrição, o código e os critérios de aceite.
 
-## Estrutura do desafio
+## Prompts customizados
 
-O desafio consiste em produzir um **pacote de design docs**: PRD, RFC, FDD, ADRs, Tracker e o README do processo a partir da transcrição e do código.
+### Prompt 1: RFC
+
+Adaptado do prompt de HLD do curso, que opera na mesma altura (arquitetura). Modificações: a entrevista com o usuário virou geração a partir da transcrição, do código e dos ADRs; foram incluídas as seções obrigatórias do RFC e uma tabela de fronteira com FDD, ADR e PRD; o tamanho foi limitado a 2 a 4 páginas; o export JSON foi removido.
+
+````markdown
+# Objetivo
+
+Gerar o **RFC (Request for Comments)** da feature **Sistema de Webhooks de Notificação de Pedidos**, no arquivo `docs/RFC.md`, a partir de:
+
+1. O inventário de extração da transcrição (decisões, requisitos, itens descartados ou adiados, cada um com origem `[hh:mm] Nome`)
+2. Os ADRs já escritos em `docs/adrs/`
+3. `TRANSCRICAO.md`
+4. O código do repositório
+
+O RFC responde: **como pretendemos resolver, e o que ainda está em aberto?** Ele é um documento conciso (2 a 4 páginas, algo entre 1.200 e 2.000 palavras) submetido à equipe para revisão.
+
+## Papel
+
+Você é um engenheiro que vai submeter a proposta técnica ao time que participou da reunião. Escreva para pessoas que vão ler, comentar e aprovar. Seja direto, fale em decisão, não em implementação.
+
+## Princípios
+
+- Não é entrevista. Não faça perguntas ao usuário. Gere o documento a partir das fontes.
+- Use linguagem técnica simples e direta.
+- Não invente detalhes técnicos. Se algo não foi definido, vai para "Questões em aberto".
+- Não use travessões "—".
+
+## Fronteira com os outros documentos (regra mais importante)
+
+| O RFC TEM | O RFC NÃO TEM (vai para outro documento) |
+| --- | --- |
+| Visão geral da solução em 1 diagrama simples e poucos parágrafos | Schemas Prisma, colunas, índices (FDD) |
+| Componentes e responsabilidades em alto nível | Payloads JSON de exemplo de cada endpoint (FDD) |
+| Lista nominal das interfaces públicas (sem payloads) | Matriz de erros `WEBHOOK_*` completa (FDD) |
+| Alternativas colocadas na mesa e por que perderam | Contexto e consequências detalhadas de cada decisão (ADR) |
+| Questões em aberto e riscos de arquitetura | Métricas de produto e público-alvo (PRD) |
+| Links para os ADRs | Passo a passo do worker (FDD) |
+
+Se você se pegar escrevendo um bloco de código, um JSON ou uma tabela de colunas, pare: isso é FDD.
+
+## Regras para Coleta de Informações
+
+Garanta capturar:
+
+- Metadados: autor, status (`Em revisão`), data, revisores. **Revisores = os cinco participantes da reunião**, com papel.
+- Resumo executivo (TL;DR) em no máximo 5 linhas.
+- Contexto e problema técnico (por que síncrono não serve, o que o código atual faz hoje na transação de `changeStatus`).
+- Proposta técnica: componentes, fluxo de dados em alto nível, garantias oferecidas e limitações conhecidas.
+- Alternativas consideradas: **pelo menos 2 alternativas reais discutidas e descartadas na reunião**, cada uma com o trade-off que motivou o descarte e o timestamp.
+- Questões em aberto: **pelo menos 2 pontos levantados na reunião e não decididos ou adiados**, com timestamp. Se, ao escrever, você identificar lacunas que a reunião não cobriu, liste-as em uma subseção separada e claramente rotulada ("Pontos identificados na elaboração deste RFC"), sem misturar com o que veio da reunião.
+- Impacto e riscos: impacto no código existente, no banco, na operação e no cronograma.
+- Decisões relacionadas: links relativos para os ADRs (ex: `[ADR-001](adrs/ADR-001-outbox-no-mysql.md)`). Pelo menos 2 links.
+
+## Processo
+
+1. Leia os ADRs e extraia: decisão, alternativas descartadas, limitações.
+2. Leia o inventário e separe QUESTAO_EM_ABERTO, FORA_DE_ESCOPO e ALTERNATIVA_DESCARTADA.
+3. Escreva o RFC seguindo o esqueleto abaixo.
+4. Rode as checagens de consistência.
+
+## Checagens de Consistência antes de finalizar
+
+- O documento tem entre 2 e 4 páginas (aprox. 1.200 a 2.000 palavras).
+- Não há JSON, schema ou matriz de erros no RFC.
+- Toda alternativa tem trade-off e timestamp.
+- Toda questão em aberto tem timestamp e um "dono" ou próximo passo.
+- Todo link para ADR aponta para um arquivo que existe.
+- Nada da lista "NÃO PODE VIRAR REQUISITO" aparece na proposta.
+- Os números (2 s, 10 s, 5 tentativas, 1m/5m/30m/2h/12h, 24 h, 64 KB) batem com os ADRs.
+
+## Esqueleto de RFC (modelo de saída)
+
+A saída final deve seguir exatamente este Markdown:
+
+```markdown
+# RFC: [nome da feature]
+
+| Campo | Valor |
+| --- | --- |
+| Autor | [autor] |
+| Status | Em revisão |
+| Data | [data] |
+| Revisores | [nome (papel)], ... |
+| Documentos relacionados | [PRD], [FDD], [ADRs] |
+
+---
+
+## 1. Resumo executivo (TL;DR)
+[3 a 5 linhas]
+
+## 2. Contexto e problema
+[problema técnico, estado atual do código, restrições]
+
+## 3. Proposta técnica
+### 3.1 Visão geral
+[diagrama simples + parágrafos]
+### 3.2 Componentes e responsabilidades
+| Componente | Responsabilidade |
+### 3.3 Garantias e limitações conhecidas
+- [garantia / limitação]
+### 3.4 Interfaces expostas (visão nominal)
+- [nome da interface e propósito, sem payload]
+
+## 4. Alternativas consideradas
+### 4.1 [Alternativa]
+- **Proposta:** [...]
+- **Por que foi descartada (trade-off):** [...] ([hh:mm] Nome)
+
+## 5. Questões em aberto
+### 5.1 Levantadas na reunião
+| # | Questão | Origem | Próximo passo |
+### 5.2 Pontos identificados na elaboração deste RFC
+| # | Questão | Relacionado a | Sugestão para a sessão de revisão |
+
+## 6. Impacto e riscos
+### 6.1 Impacto
+### 6.2 Riscos
+| Risco | Probabilidade | Impacto | Mitigação |
+
+## 7. Decisões relacionadas
+- [ADR-001: título](adrs/ADR-001-...md)
+
+## 8. Plano de entrega
+[prazo e marcos citados na reunião]
+```
+````
+
+### Prompt 2: FDD
+
+Adaptado do prompt de FDD do curso. Modificações: a entrevista virou geração a partir das fontes; a referência ao HLD foi trocada por RFC e ADRs; foram incluídos o modelo de dados, os quatro fluxos obrigatórios (outbox, worker, retry, DLQ), o mínimo de 4 endpoints, a matriz de erros `WEBHOOK_*`, a seção "Integração com o sistema existente" e IDs para o Tracker; o export JSON foi removido.
+
+````markdown
+# Prompt para Geração de FDD (Feature Design Doc)
 
 ## Objetivo
 
-Entregar, em um repositório público no GitHub (fork do repositório base), o seguinte pacote de documentação:
+Gerar o **FDD (Feature Design Doc)** da feature **Sistema de Webhooks de Notificação de Pedidos** no arquivo `docs/FDD.md`.
 
-- PRD (Product Requirement Document) da feature
-- RFC (Request for Comments) com a proposta técnica da solução, submetida à equipe para revisão
-- FDD (Feature Design Document) da feature
-- Entre 5 e 8 ADRs (Architecture Decision Records) das decisões discutidas
-- Tracker de rastreabilidade ligando cada item à origem na transcrição ou no código
-- README atualizado documentando o processo de produção
+O FDD descreve **como implementar** a feature no contexto do RFC e dos ADRs, detalhando fluxos, modelo de dados, contratos públicos, erros, resiliência, observabilidade, integração com o código existente, critérios de aceite técnicos e riscos. Ele precisa ser acionável o suficiente para um desenvolvedor pegar e começar a codar.
 
-Toda informação registrada nos documentos deve ser rastreável à transcrição ou ao código fonte da aplicação. Não é permitido inventar requisitos, decisões ou restrições sem origem identificável.
+O FDD não repete a narrativa de negócio do PRD nem a justificativa das decisões dos ADRs (ele linka para elas); ele foca no comportamento técnico verificável.
 
-### O pacote de documentos e o papel de cada um
+## Entradas
 
-Os documentos não se repetem: cada um opera em uma **altura** diferente. Antes de produzir, entenda a fronteira entre eles: conteúdo duplicado entre documentos é sinal de que algo está no lugar errado.
-
-| Documento | Papel | Altura | Pergunta que responde |
-| --- | --- | --- | --- |
-| **PRD** | Problema, público, escopo e métricas de sucesso | Produto / negócio | *Por que e o quê?* |
-| **RFC** | Proposta técnica da solução para revisão: abordagem geral, alternativas e questões em aberto | Arquitetura | *Como pretendemos resolver, e o que ainda está em aberto?* |
-| **ADRs** | Cada decisão arquitetural isolada, com contexto e consequências | Decisão pontual | *Por que decidimos exatamente assim?* |
-| **FDD** | Especificação de implementação: fluxos, contratos, erros, integração com o código | Implementação | *Como construir, em detalhe?* |
-| **Tracker** | Rastreabilidade de cada item ao código ou à transcrição | Transversal | *De onde veio cada coisa?* |
-
-Em uma frase: o **RFC propõe e abre para revisão**, os **ADRs registram cada decisão fechada** e o **FDD detalha como construir**. O RFC é conciso (2 a 4 páginas) e fala em decisão; o FDD é profundo e fala em implementação. Não repita no RFC o nível de detalhe do FDD.
-
-## Contexto
-
-### A aplicação existente
-
-O repositório base contém uma aplicação Node.js + TypeScript funcional: um Order Management System com módulos de autenticação, usuários, clientes, produtos e pedidos. Banco MySQL via Prisma. O ciclo de vida do pedido tem máquina de estados controlada, controle transacional de estoque e auditoria de mudanças de status.
-
-A aplicação não tem nenhum mecanismo de notificação externa, eventos, filas ou webhooks. Esse vácuo é proposital. É exatamente o que a feature discutida na reunião pretende preencher.
-
-Seus documentos vão precisar referenciar componentes do código existente, como a estrutura modular, a máquina de estados, a transação do `changeStatus`, as classes de erro, o padrão de códigos de erro, o middleware `requireRole`, o error middleware centralizado e o logger Pino. Use a IA para mapear esses pontos a partir do código.
-
-### A transcrição
-
-O arquivo `TRANSCRICAO.md` contém a gravação literal da reunião técnica. Cinco participantes discutem por aproximadamente 55 minutos no formato `[hh:mm] Nome: fala`.
-
-A transcrição inclui decisões fechadas, requisitos funcionais explícitos, restrições, ganchos com o código existente, pontos descartados ou adiados para fases futuras e detalhes técnicos secundários. Nem tudo que foi mencionado vira requisito. Algumas coisas foram explicitamente descartadas, outras foram adiadas. Identificar o que NÃO entra é tão importante quanto identificar o que entra. Use a IA com prompts dirigidos para fazer essa filtragem, não pedidos genéricos.
-
-## Tecnologias e ferramentas
-
-Liberdade total na escolha de ferramentas de IA. Você pode usar qualquer combinação de Claude, ChatGPT, Cursor, Copilot Chat, Gemini, agentes, prompts customizados, skills ou plugins. Aproveite os prompts e plugins disponibilizados pelo professor durante o curso como ponto de partida.
-
-Os documentos devem ser entregues em formato Markdown.
-
-A entrega é puramente documental: você não deve mexer no código da aplicação (`src/`, `prisma/`, `tests/`, configurações). O código serve de contexto e referência.
-
-## Requisitos
-
-### 1. PRD da feature
-
-Produza o arquivo `docs/PRD.md` cobrindo a feature de Sistema de Webhooks de Notificação de Pedidos. O PRD deve seguir o formato apresentado no curso e incluir, no mínimo, as seguintes seções:
-
-- Resumo e contexto da feature
-- Problema e motivação
-- Público-alvo e cenários de uso
-- Objetivos e métricas de sucesso
-- Escopo (incluso e fora de escopo)
-- Requisitos funcionais
-- Requisitos não funcionais
-- Decisões e trade-offs principais
-- Dependências
-- Riscos e mitigação
-- Critérios de aceitação
-- Estratégia de testes e validação
-
-A seção "Fora de escopo" deve listar explicitamente pelo menos 2 itens descartados ou adiados durante a reunião.
-
-### 2. RFC da feature
-
-Produza o arquivo `docs/RFC.md` com a proposta técnica da solução, no formato de um documento submetido à equipe para revisão. O RFC opera em nível de arquitetura: apresenta a abordagem escolhida, as alternativas que foram colocadas na mesa e as questões deixadas em aberto. É um documento conciso (2 a 4 páginas); o detalhamento de implementação fica no FDD. Deve seguir o formato apresentado no curso e incluir, no mínimo:
-
-- Metadados (autor, status, data, revisores); use os participantes da reunião como revisores
-- Resumo executivo (TL;DR) da proposta
-- Contexto e problema
-- Proposta técnica (visão geral da solução, sem descer ao detalhe de implementação do FDD)
-- Alternativas consideradas (pelo menos 2 alternativas reais discutidas e descartadas na reunião, cada uma com o trade-off que levou ao descarte)
-- Questões em aberto (pelo menos 2 pontos levantados na reunião e não decididos ou adiados)
-- Impacto e riscos
-- Decisões relacionadas (links para os ADRs correspondentes)
-
-O RFC não deve duplicar o detalhamento do FDD. Ele responde "o que propomos e por quê"; o "como construir" em detalhe fica no FDD.
-
-### 3. FDD da feature
-
-Produza o arquivo `docs/FDD.md` detalhando o "como implementar" da feature. O FDD é o documento mais técnico e precisa estar acionável o suficiente para um desenvolvedor pegar e começar a codar. Deve seguir o formato apresentado no curso e incluir, no mínimo:
-
-- Contexto e motivação técnica
-- Objetivos técnicos
-- Escopo e exclusões
-- Fluxos detalhados (criação do evento na outbox, processamento pelo worker, retry, DLQ)
-- Contratos públicos (endpoints HTTP com payloads de exemplo, headers, status codes, semântica)
-- Matriz de erros previstos com códigos no padrão `WEBHOOK_*`
-- Estratégias de resiliência (timeouts, retries, backoff, fallback)
-- Observabilidade (métricas, logs, tracing)
-- Dependências e compatibilidade
-- Critérios de aceite técnicos
-- Riscos e mitigação
-
-Seção obrigatória adicional, específica deste desafio: **"Integração com o sistema existente"**. Esta seção deve nomear pelo menos 4 caminhos de arquivo reais do código base e descrever como o módulo de webhooks vai se integrar com cada um (por exemplo, como o método `changeStatus` será estendido, como as classes de erro existentes serão reutilizadas).
-
-### 4. ADRs
-
-Produza entre 5 e 8 ADRs em arquivos separados dentro de `docs/adrs/`, nomeados no formato `ADR-NNN-titulo-em-kebab-case.md` (ex: `ADR-001-outbox-no-mysql.md`).
-
-Cada ADR deve seguir o formato MADR (ou variante padrão) com no mínimo as seções: Status, Contexto, Decisão, Alternativas Consideradas (pelo menos 1 alternativa real discutida ou plausível), Consequências (positivas e negativas, com trade-off explícito).
-
-Pelo menos 1 ADR deve referenciar explicitamente arquivos, módulos ou padrões do código existente.
-
-O conjunto de ADRs deve cobrir, no mínimo, 5 das 6 decisões principais discutidas na reunião:
-
-- Padrão Outbox no MySQL
-- Política de retry com backoff e DLQ
-- Autenticação HMAC-SHA256 com secret por endpoint
-- Garantia at-least-once com `X-Event-Id`
-- Worker em processo separado em polling
-- Reuso dos padrões existentes do projeto
-
-Decisões técnicas secundárias (formato de payload, timeouts, headers, entre outras) podem virar ADRs adicionais ou ficar apenas no FDD, conforme você considerar mais adequado.
-
-### 5. Tracker de Rastreabilidade
-
-Produza o arquivo `docs/TRACKER.md`, uma tabela markdown que mapeia cada item registrado nos seus documentos à origem na transcrição ou no código. O tracker funciona como uma referência cruzada: permite que qualquer leitor entenda de onde veio cada decisão, requisito ou restrição, e garante que a documentação está alinhada com o que foi efetivamente discutido e com o que existe no código.
-
-O tracker não é um conceito padrão do mercado nem é um documento abordado diretamente no curso. É uma exigência específica deste desafio que ajuda a manter a integridade da documentação contra alucinações da IA.
-
-Formato obrigatório da tabela:
-
-| ID | Documento | Tipo | Conteúdo (resumo) | Fonte | Localização |
-| --- | --- | --- | --- | --- | --- |
-|  |  |  |  |  |  |
-
-Onde:
-
-- **ID**: identificador único do item (ex: PRD-FR-01, RFC-ALT-02, FDD-CONTRATO-03, ADR-002)
-- **Documento**: arquivo onde o item aparece (`docs/PRD.md`, `docs/RFC.md`, `docs/FDD.md`, `docs/adrs/ADR-002-...md`)
-- **Tipo**: Requisito Funcional, Requisito Não Funcional, Decisão, Restrição, Trade-off, entre outros
-- **Conteúdo (resumo)**: descrição de uma linha do item
-- **Fonte**: `TRANSCRICAO` ou `CODIGO`
-- **Localização**: para `TRANSCRICAO`, timestamp + nome do falante (ex: `[09:17] Diego`). Para `CODIGO`, caminho do arquivo (ex: `src/modules/orders/order.service.ts`).
-
-Cobertura mínima: pelo menos 80% dos itens identificáveis nos seus documentos devem ter linha correspondente no tracker.
-
-### 6. README com o processo
-
-O `README.md` na raiz do repositório base contém este enunciado. Substitua o conteúdo dele pela documentação do seu processo de produção. Você pode manter um link ou seção fazendo referência ao enunciado original se quiser, mas o foco do novo conteúdo é descrever sua jornada.
-
-Estrutura obrigatória do novo README:
-
-- **Sobre o desafio**: 1 a 2 parágrafos descrevendo a tarefa em suas palavras
-- **Ferramentas de IA utilizadas**: lista das ferramentas que você usou, com breve nota sobre o papel de cada uma
-- **Workflow adotado**: como você organizou o trabalho. Em que ordem produziu os documentos, como organizou a interação com a IA
-- **Prompts customizados**: pelo menos 2 prompts relevantes que você escreveu ou adaptou, mostrados em blocos de código
-- **Iterações e ajustes**: descreva os principais momentos em que a IA gerou algo errado ou superficial e você teve que corrigir. Quantas iterações principais até chegar ao resultado final
-- **Como navegar a entrega**: caminho dos arquivos entregues e ordem sugerida de leitura
+1. `docs/adrs/*.md` (decisões fechadas)
+2. `docs/RFC.md` (proposta e questões em aberto)
+3. Inventário de extração da transcrição (decisões, requisitos, itens descartados ou adiados, cada um com origem `[hh:mm] Nome`)
+4. `TRANSCRICAO.md`
+5. Código: leia de verdade os arquivos antes de citá-los. No mínimo `src/modules/orders/order.service.ts`, `src/modules/orders/order.status.ts`, `src/shared/errors/*.ts`, `src/middlewares/*.ts`, `src/shared/logger/index.ts`, `src/server.ts`, `src/app.ts`, `src/routes/index.ts`, `src/config/*.ts`, `prisma/schema.prisma`, `package.json`.
 
 ---
 
-## Critérios de Aceite
+## Papel
 
-A entrega é avaliada contra os critérios abaixo. Todos são obrigatórios.
-
-### PRD (`docs/PRD.md`)
-
-- ☐ Arquivo existe e está em Markdown
-- ☐ Contém todas as seções obrigatórias listadas no requisito 1
-- ☐ Identifica no mínimo 8 requisitos funcionais discutidos na reunião
-- ☐ Inclui pelo menos 1 objetivo com métrica e meta quantitativa
-- ☐ Seção "Fora de escopo" lista pelo menos 2 itens explicitamente descartados ou adiados na reunião
-- ☐ Seção "Riscos" inclui pelo menos 2 riscos com probabilidade, impacto e mitigação
-
-### RFC (`docs/RFC.md`)
-
-- ☐ Arquivo existe e está em Markdown
-- ☐ Contém todas as seções obrigatórias listadas no requisito 2
-- ☐ Seção "Alternativas consideradas" lista pelo menos 2 alternativas descartadas na reunião, cada uma com o trade-off que motivou o descarte
-- ☐ Seção "Questões em aberto" lista pelo menos 2 pontos adiados ou não decididos na reunião
-- ☐ Referencia, com link, pelo menos 2 ADRs do pacote
-
-### FDD (`docs/FDD.md`)
-
-- ☐ Arquivo existe e está em Markdown
-- ☐ Contém todas as seções obrigatórias listadas no requisito 3
-- ☐ Seção "Contratos públicos" inclui pelo menos 4 endpoints HTTP com payload de exemplo (request e response) e status codes
-- ☐ Matriz de erros usa códigos com prefixo `WEBHOOK_`
-- ☐ Seção "Integração com o sistema existente" referencia pelo menos 4 caminhos de arquivo reais do código base
-- ☐ Seção "Observabilidade" cita métricas, logs e tracing
-
-### ADRs (`docs/adrs/ADR-NNN-*.md`)
-
-- ☐ Pasta `docs/adrs/` contém entre 5 e 8 arquivos no formato `ADR-NNN-titulo-em-kebab-case.md`
-- ☐ Cada ADR contém as seções Status, Contexto, Decisão, Alternativas Consideradas, Consequências
-- ☐ O conjunto cobre pelo menos 5 das 6 decisões principais listadas no requisito 4
-- ☐ Pelo menos 1 ADR referencia explicitamente arquivos, módulos ou classes do código base
-
-### Tracker (`docs/TRACKER.md`)
-
-- ☐ Arquivo existe e segue o formato de tabela definido no requisito 5
-- ☐ Pelo menos 80% dos itens identificáveis dos documentos têm linha correspondente
-- ☐ Pelo menos 70% das linhas têm Fonte = `TRANSCRICAO` com timestamp válido no formato `[hh:mm] Nome`
-- ☐ Pelo menos 5 linhas têm Fonte = `CODIGO` com caminho de arquivo real
-
-### README (`README.md`)
-
-- ☐ Contém todas as seções obrigatórias listadas no requisito 6
-- ☐ Lista pelo menos 1 ferramenta de IA utilizada
-- ☐ Mostra pelo menos 2 prompts customizados em blocos de código
-- ☐ Descreve pelo menos 2 iterações ou ajustes concretos feitos durante a produção
-
-### Consistência geral
-
-- ☐ Nenhum requisito, decisão ou restrição registrada nos documentos contradiz a transcrição ou o código
-- ☐ Nenhum arquivo de código mencionado nos documentos é inexistente no repositório
+Você é um engenheiro sênior escrevendo a especificação que o time vai implementar. Você conhece o código existente e escreve em cima dele, não em cima de um projeto genérico.
 
 ---
 
-## Estrutura obrigatória do entregável
+## Princípios
 
+- Não é entrevista. Gere o documento a partir das fontes.
+- Linguagem técnica simples e direta.
+- **Não invente.** Quando um detalhe de implementação não foi definido na reunião mas é necessário para o FDD ser acionável (ex: tamanho do batch do worker), proponha um valor **configurável** e marque explicitamente como `Proposta do FDD` com a decisão de origem da qual ele deriva.
+- Valores decididos na reunião não podem ser alterados (2 s de polling, 10 s de timeout, 5 tentativas com 1m/5m/30m/2h/12h, 24 h de grace period, 64 KB, últimas 100 entregas, HMAC-SHA256, UUID, snapshot do payload).
+- Nada da lista "NÃO PODE VIRAR REQUISITO" do inventário pode aparecer como comportamento implementado.
+- Ao citar um caminho de arquivo, confira que ele existe. Arquivos novos devem ser marcados com `(novo)`.
+- Não use travessões "—".
+
+---
+
+## Regras para Coleta de Informações
+
+Garanta as seções:
+
+- **Contexto e motivação técnica**
+- **Objetivos técnicos** (com medida ou invariante verificável)
+- **Escopo e exclusões**
+- **Modelo de dados** (tabelas novas, colunas, índices, enums, relações)
+- **Fluxos detalhados**, obrigatoriamente: (a) criação do evento na outbox dentro da transação de `changeStatus`; (b) processamento pelo worker; (c) retry com backoff; (d) movimentação para DLQ e replay manual. Inclua diagramas Mermaid (sequência e estados).
+- **Contratos públicos**: no mínimo 4 endpoints HTTP, cada um com método, rota, autorização, headers, payload de request de exemplo, payload de response de exemplo e status codes com semântica. Inclua também o contrato do webhook enviado ao cliente (headers `X-Event-Id`, `X-Signature`, `X-Timestamp`, `X-Webhook-Id`, `Content-Type` e corpo) e a assinatura da função interna `publishWebhookEvent`.
+- **Matriz de erros**: tabela com código no padrão `WEBHOOK_*`, HTTP status, condição, classe de erro (estendendo `AppError`) e tratamento. Inclua também falhas do worker (timeout, erro HTTP, erro de rede, tentativas esgotadas). Erros já existentes que serão reutilizados (ex: `VALIDATION_ERROR`, `UNAUTHORIZED`, `FORBIDDEN`) podem aparecer marcados como "reutilizado".
+- **Estratégias de resiliência**: timeouts, retries, backoff, fallback (DLQ), recuperação de eventos presos em processamento, invariantes.
+- **Observabilidade**: métricas (nome, tipo, labels), logs estruturados Pino (eventos e campos, redaction de secrets) e tracing (como correlacionar request da API, evento da outbox e entrega). Se o projeto não tiver biblioteca de métricas ou tracing, diga isso e proponha o mínimo viável sem inventar infraestrutura que não foi discutida.
+- **Integração com o sistema existente** (seção obrigatória): tabela com **no mínimo 4 caminhos de arquivo reais** do código base e, para cada um, o que existe hoje (com número de linha quando útil) e o que muda ou é reutilizado. Ex: como `changeStatus` em `src/modules/orders/order.service.ts` será estendido, como `AppError` em `src/shared/errors/app-error.ts` será reutilizado, como `requireRole` em `src/middlewares/auth.middleware.ts` protege o replay, como `src/server.ts` serve de modelo para o `src/worker.ts` (novo).
+- **Dependências e compatibilidade** (versões reais do `package.json`).
+- **Critérios de aceite técnicos** (checklist objetivo e testável).
+- **Riscos e mitigação** (probabilidade, impacto, mitigações em subitens, contingência).
+
+Além disso:
+
+- Prefixe cada item rastreável com um ID: `FDD-FLUXO-NN`, `FDD-CONTRATO-NN`, `FDD-ERRO-NN`, `FDD-RES-NN`, `FDD-OBS-NN`, `FDD-INT-NN`, `FDD-DADOS-NN`, `FDD-CA-NN`, `FDD-RISCO-NN`. O Tracker usa esses IDs.
+- Liste suposições e interpretações explícitas (ex: como interpretar "5 tentativas" frente aos 5 intervalos de backoff).
+- Detalhe parâmetros configuráveis com valores default e de onde cada default veio.
+
+---
+
+## Checagens antes de finalizar
+
+- Os 4 fluxos obrigatórios estão presentes.
+- Há pelo menos 4 endpoints HTTP com request, response e status codes.
+- Todos os códigos de erro novos começam com `WEBHOOK_`.
+- A seção de integração cita pelo menos 4 caminhos que existem no repositório.
+- Observabilidade cita métricas, logs e tracing.
+- Nenhum valor decidido na reunião foi alterado.
+- Nenhum item fora de escopo (e-mail de alerta, dashboard visual, rate limiting de saída, arquivamento de 30 dias, múltiplos workers) aparece como implementado.
+- O FDD não repete o "por que" dos ADRs; ele linka para eles.
+
+---
+
+## Esqueleto de FDD (modelo de saída)
+
+A saída final deve seguir **exatamente** este Markdown:
+
+```markdown
+# FDD: [nome da feature]
+
+Versão: [versão]
+Data: [data]
+Responsável: [responsável técnico]
+Documentos relacionados: [PRD] [RFC] [ADRs]
+
+---
+
+## 1. Contexto e motivação técnica
+
+## 2. Objetivos técnicos
+| ID | Objetivo | Medida / invariante |
+
+## 3. Escopo e exclusões
+**Incluído**
+**Excluído**
+**Suposições e interpretações**
+
+## 4. Modelo de dados
+[schema Prisma proposto + tabela de índices]
+
+## 5. Fluxos detalhados
+### 5.1 FDD-FLUXO-01 Criação do evento na outbox
+### 5.2 FDD-FLUXO-02 Processamento pelo worker
+### 5.3 FDD-FLUXO-03 Retry com backoff
+### 5.4 FDD-FLUXO-04 DLQ e replay manual
+### 5.x [outros fluxos: rotação de secret, etc.]
+**Diagramas** (Mermaid)
+
+## 6. Contratos públicos
+### 6.1 Endpoints HTTP
+#### FDD-CONTRATO-01 [Método] [rota]
+- Autorização:
+- Headers:
+- Status codes:
+**Request** ```json```
+**Response** ```json```
+### 6.2 Webhook enviado ao cliente (outbound)
+### 6.3 Contrato interno publishWebhookEvent
+
+## 7. Matriz de erros
+| ID | Código | HTTP | Condição | Classe | Tratamento |
+
+## 8. Estratégias de resiliência
+| ID | Estratégia | Parâmetro | Default | Origem |
+**Invariantes**
+
+## 9. Observabilidade
+**Métricas** | ID | Nome | Tipo | Labels | Uso |
+**Logs**
+**Tracing**
+**Alertas mínimos**
+
+## 10. Integração com o sistema existente
+| ID | Arquivo | Hoje | O que muda / como é reutilizado |
+
+## 11. Dependências e compatibilidade
+| Componente | Versão | Observações |
+**Garantias de compatibilidade**
+
+## 12. Critérios de aceite técnicos
+- [ ] FDD-CA-01 ...
+
+## 13. Riscos e mitigação
+### FDD-RISCO-01 [risco]
+- **Probabilidade:**
+- **Impacto:**
+- **Mitigação:**
+    - [ação]
+- **Plano de contingência:**
 ```
-.
-├── README.md                              (substituído pelo aluno)
-├── TRANSCRICAO.md                         (não alterar)
-├── docs/
-│   ├── PRD.md                             (preenchido pelo aluno)
-│   ├── RFC.md                             (preenchido pelo aluno)
-│   ├── FDD.md                             (preenchido pelo aluno)
-│   ├── TRACKER.md                         (preenchido pelo aluno)
-│   └── adrs/
-│       ├── ADR-001-titulo-curto.md
-│       ├── ADR-002-titulo-curto.md
-│       ├── ADR-003-titulo-curto.md
-│       ├── ADR-004-titulo-curto.md
-│       ├── ADR-005-titulo-curto.md
-│       └── ... (até 8 ADRs)
-├── src/                                   (não alterar)
-├── prisma/                                (não alterar)
-├── tests/                                 (não alterar)
-└── ... (demais arquivos do boilerplate)
-```
+````
 
-A entrega deve ser feita como repositório público no GitHub, a partir de fork do repositório base do desafio.
+## Iterações e ajustes
 
-## Repositório base
+Foram 4 iterações principais. Ajustes concretos:
 
-O repositório base do desafio contém a aplicação completa, a transcrição e a estrutura de pastas pra você preencher:
+1. **Prompts em formato de entrevista.** Os prompts de PRD e FDD do curso faziam uma pergunta por vez ao usuário. Foram reescritos para gerar a partir da transcrição e do código.
+2. **Alternativa no ADR errado.** O ADR-001 listava "trigger do MySQL" como alternativa à outbox, mas na reunião ela foi sugerida para tornar o worker reativo (`[09:09] Bruno`). A alternativa foi movida para o ADR-002.
+3. **RFC longo demais.** A primeira versão tinha cerca de 2.340 palavras. Foi enxugada para cerca de 2.000 (de 2 a 4 páginas), deixando o detalhe para o FDD.
+4. **Ajustes vindos do código.** `src/middlewares/validate.middleware.ts` converte erros do Zod em `VALIDATION_ERROR`; por isso a validação de URL `https` também é feita no service, para responder com `WEBHOOK_INVALID_URL`.
 
-https://github.com/devfullcycle/mba-ia-desafio-design-docs-com-ia
+## Como navegar a entrega
 
-## Ordem de execução sugerida
+Ordem sugerida de leitura:
 
-1. **Fork e setup**: faça o fork do repositório base e clone localmente.
-2. **Contextualização com IA**: forneça à IA acesso ao código (via Claude Code, Cursor lendo o repo, ou colando trechos relevantes) e à transcrição. Peça uma exploração inicial para entender estrutura, padrões e o que a feature precisa endereçar.
-3. **ADRs primeiro**: identifique e produza as decisões principais antes dos demais documentos. As decisões formam o esqueleto do "como implementar".
-4. **RFC**: consolide a proposta técnica em cima das decisões. As alternativas descartadas e as questões em aberto da reunião têm lugar natural aqui. Referencie os ADRs já escritos.
-5. **FDD**: com as decisões formalizadas e a proposta consolidada, o desenho técnico se constrói em cima delas. Lembre da seção obrigatória "Integração com o sistema existente".
-6. **PRD**: produza o PRD por último entre os grandes documentos. Como ele é mais alto nível, com RFC, FDD e ADRs em mãos vira praticamente uma consolidação.
-7. **Tracker**: monte em paralelo com os outros documentos ou no fim, varrendo os documentos prontos.
-8. **README do processo**: deixe por último, quando o processo já está completo e você pode documentá-lo com clareza.
-9. **Revisão final**: passe pela checklist de critérios de aceite item por item antes do push final.
-10. **Itere**: é esperado que o processo demande 3 a 5 ciclos de geração, revisão crítica, ajuste de prompt e nova geração. Se você gerou tudo de primeira sem ajustes, os documentos provavelmente estão genéricos demais.
-
-## Dicas Finais
-
-A qualidade do prompt determina a qualidade do documento. Prompts vagos do tipo "gere um PRD a partir dessa transcrição" produzem documentos vazios e genéricos. Aproveite os prompts disponibilizados pelo professor no curso como base e adapte-os ao contexto deste desafio.
-
-O tracker é seu melhor aliado contra alucinações da IA. Se você não consegue preencher a coluna "Localização" para uma linha do PRD ou do FDD, é sinal de que aquela informação não tem origem identificável e provavelmente foi inventada pela IA. Ajuste ou remova.
-
-Cuidado com o que NÃO entra na documentação. A reunião descarta explicitamente algumas ideias. Se essas coisas aparecerem como requisito nos seus documentos, é sinal de que a IA não está sendo cuidadosa com o que você pediu.
-
-A restrição de não alterar o código da aplicação é absoluta: o código serve de contexto e referência, e o entregável é puramente documental.
-
-Itere bastante. Os primeiros documentos que a IA gerar provavelmente serão superficiais ou redundantes. Volte com correções, peça refinamento de pontos específicos, peça para remover trechos vagos, peça exemplos concretos. O resultado final deve parecer escrito por alguém que pensou no problema com a IA ao lado, não por alguém que copiou e colou da transcrição.
+1. [`docs/PRD.md`](docs/PRD.md): problema, escopo, requisitos e métricas.
+2. [`docs/RFC.md`](docs/RFC.md): proposta técnica, alternativas e questões em aberto.
+3. [`docs/adrs/`](docs/adrs/README.md): ADR-001 a ADR-007, uma decisão por arquivo.
+4. [`docs/FDD.md`](docs/FDD.md): especificação de implementação.
+5. [`docs/TRACKER.md`](docs/TRACKER.md): origem de cada item na transcrição ou no código.
